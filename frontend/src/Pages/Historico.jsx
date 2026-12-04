@@ -16,7 +16,7 @@ export default function Historico() {
   const [isVisible, setIsVisible] = useState(false);
   const [confirmando, setConfirmando] = useState(null);
   const [aviso, setAviso] = useState({ tipo: "", texto: "" });
-  const avisoRef = useRef(null);
+  const focoPendente = useRef(null);
   const navigate = useNavigate();
 
   const simulacoes = historico.dados ?? [];
@@ -30,12 +30,17 @@ export default function Historico() {
     carregarHistorico();
   }, [carregarHistorico]);
 
-  // O botão que tinha o foco deixa de existir ao confirmar ou cancelar; o foco vai para um elemento que continua na tela.
-  const focar = (seletor) => requestAnimationFrame(() => document.querySelector(seletor)?.focus());
+  // O botão que tinha o foco deixa de existir ao confirmar ou cancelar. O foco vai para um elemento que continua na tela,
+  // e só é aplicado depois que o React atualizou a página (efeito abaixo).
+  useEffect(() => {
+    if (!focoPendente.current) return;
+    document.querySelector(focoPendente.current)?.focus();
+    focoPendente.current = null;
+  });
 
   const cancelarExclusao = (id) => {
+    focoPendente.current = `button[aria-label="Excluir a simulação ${id}"]`;
     setConfirmando(null);
-    focar(`button[aria-label="Excluir a simulação ${id}"]`);
   };
 
   const reabrir = async (id) => {
@@ -47,9 +52,9 @@ export default function Historico() {
 
   const excluir = async (id) => {
     const erro = await excluirSimulacao(id);
+    focoPendente.current = "#aviso-historico";
     setConfirmando(null);
     setAviso(erro ? { tipo: "erro", texto: erro } : { tipo: "sucesso", texto: `Simulação #${id} excluída.` });
-    requestAnimationFrame(() => avisoRef.current?.focus());
   };
 
   const exportarCsv = () => {
@@ -127,7 +132,7 @@ export default function Historico() {
 
               {comparacao.erro && <p role="alert" className="mb-3 text-sm font-bold text-naf-red">{comparacao.erro}</p>}
               {aviso.texto && (
-                <p ref={avisoRef} tabIndex={-1} role={aviso.tipo === "erro" ? "alert" : "status"} className={`mb-3 text-sm font-bold outline-none ${aviso.tipo === "erro" ? "text-naf-red" : "text-green-700"}`}>{aviso.texto}</p>
+                <p id="aviso-historico" tabIndex={-1} role={aviso.tipo === "erro" ? "alert" : "status"} className={`mb-3 text-sm font-bold outline-none ${aviso.tipo === "erro" ? "text-naf-red" : "text-green-700"}`}>{aviso.texto}</p>
               )}
 
               <div className="overflow-x-auto rounded-2xl border border-gray-100 shadow-inner">
