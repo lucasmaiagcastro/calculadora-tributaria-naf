@@ -1,31 +1,41 @@
 import { useState, useEffect } from "react";
-import { Link, Navigate, useLocation } from "react-router-dom";
+import { Link, Navigate } from "react-router-dom";
 import html2pdf from "html2pdf.js";
-import api from "../services/api";
+import api, { mensagemDeErro } from "../services/api";
+import { useSimulacao } from "../context/useSimulacao";
 import GraficoComparativo from "../components/GraficoComparativo";
 import MemoriaCalculo from "../components/MemoriaCalculo";
-import { brl, percentual } from "../utils/formatar";
-
-const NOMES_PROFISSAO = {
-  psicologo: "Psicólogo(a)",
-  arquiteto: "Arquiteto(a)",
-  advogado: "Advogado(a)",
-  medico: "Médico(a)",
-  dentista: "Dentista",
-};
+import { aliquotaPct, brl, percentual } from "../utils/formatar";
 
 export default function Comparativo() {
-  const { state } = useLocation();
+  const { simulacao } = useSimulacao();
 
-  if (!state?.resultado) {
+  if (simulacao.status === "carregando") {
+    return (
+      <main className="flex-grow flex items-center justify-center py-10 px-4 bg-[#EFEFEF]">
+        <p role="status" className="text-[#374151] font-medium animate-pulse">Carregando o resultado da simulação...</p>
+      </main>
+    );
+  }
+
+  if (!simulacao.dados) {
+    if (simulacao.status === "erro") {
+      return (
+        <main className="flex-grow flex flex-col items-center justify-center gap-4 py-10 px-4 bg-[#EFEFEF]">
+          <p role="alert" className="text-[#CD371F] font-medium text-center">{simulacao.erro}</p>
+          <Link to="/" className="font-bold text-[#a62b18] underline hover:text-[#7f1f12]">Voltar para o formulário</Link>
+        </main>
+      );
+    }
     return <Navigate to="/" replace />;
   }
 
-  return <ResultadoComparativo resultado={state.resultado} />;
+  return <ResultadoComparativo resultado={simulacao.dados} />;
 }
 
 function ResultadoComparativo({ resultado }) {
-  const { profissao } = resultado;
+  const { profissao, pf, pj, entrada } = resultado;
+  const vencedoraPJ = resultado.melhorOpcao === "PJ";
   const [geradoEm] = useState(() => new Date());
   const [isVisible, setIsVisible] = useState(false);
   const [mostrarEmail, setMostrarEmail] = useState(false);
@@ -47,7 +57,7 @@ function ResultadoComparativo({ resultado }) {
 
     setEnviandoEmail(true);
     try {
-      const { data } = await api.post("/send-email/resultado", { email, calculoId: resultado.calculoId });
+      const { data } = await api.post("/send-email/resultado", { email, simulacaoId: resultado.id });
       setMensagemEnvio(
         data.simulado
           ? "O envio de e-mail não está configurado neste ambiente; a mensagem foi apenas registrada no servidor."
@@ -55,7 +65,7 @@ function ResultadoComparativo({ resultado }) {
       );
       setEmail("");
     } catch (error) {
-      setMensagemEnvio(error.response?.data?.error || "Não foi possível enviar o e-mail. Tente novamente.");
+      setMensagemEnvio(mensagemDeErro(error));
     } finally {
       setEnviandoEmail(false);
     }
@@ -74,7 +84,7 @@ function ResultadoComparativo({ resultado }) {
     try {
       const opcoes = {
         margin:       10,
-        filename:     `Comparativo_Tributario_${profissao}.pdf`,
+        filename:     `Comparativo_Tributario_${profissao.codigo}.pdf`,
         image:        { type: 'jpeg', quality: 0.98 },
         html2canvas:  { scale: 2, useCORS: true }, 
         jsPDF:        { unit: 'mm', format: 'a4', orientation: 'portrait' }
@@ -106,51 +116,54 @@ function ResultadoComparativo({ resultado }) {
                     Gerado em {geradoEm.toLocaleDateString("pt-BR")} às {geradoEm.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}
                   </p>
                   <p className="text-sm mt-1 text-[#e5e7eb]">
-                    {NOMES_PROFISSAO[profissao] ?? profissao} · Renda mensal {brl(resultado.renda)} · Custos {brl(resultado.custos)}
-                    {resultado.proLabore !== null && ` · Pró-labore ${brl(resultado.proLabore)}`}
+                    {profissao.nome} · Renda mensal {brl(entrada.rendaMensal)} · Custos {brl(entrada.custosMensais)}
+                    {entrada.folhaPagamento !== null && ` · Pró-labore ${brl(entrada.folhaPagamento)}`}
                   </p>
                 </header>
 
-                <div className="mb-8 p-6 rounded-2xl border-2 text-center shadow-sm" style={{ borderColor: resultado.siglaVencedora === 'PJ' ? '#22c55e' : '#3b82f6', backgroundColor: resultado.siglaVencedora === 'PJ' ? '#f0fdf4' : '#eff6ff' }}>
+                <div className="mb-8 p-6 rounded-2xl border-2 text-center shadow-sm" style={{ borderColor: vencedoraPJ ? '#22c55e' : '#3b82f6', backgroundColor: vencedoraPJ ? '#f0fdf4' : '#eff6ff' }}>
                   <h3 className="text-xl font-bold text-[#1f2937] mb-1">A melhor opção para você é:</h3>
-                  <p className="text-3xl font-extrabold mb-2" style={{ color: resultado.siglaVencedora === 'PJ' ? '#16a34a' : '#2563eb' }}>{resultado.maisVantajoso}</p>
-                  <p className="text-[#374151] font-medium">Atuando como {resultado.siglaVencedora}, você tem uma <span className="font-bold underline decoration-2">economia de {brl(resultado.diferenca)}</span> todos os meses.</p>
+                  <p className="text-3xl font-extrabold mb-2" style={{ color: vencedoraPJ ? '#16a34a' : '#2563eb' }}>{vencedoraPJ ? "Pessoa Jurídica (PJ)" : "Pessoa Física (PF)"}</p>
+                  <p className="text-[#374151] font-medium">Atuando como {resultado.melhorOpcao}, você tem uma <span className="font-bold underline decoration-2">economia de {brl(resultado.economiaMensal)}</span> todos os meses.</p>
                 </div>
 
                 <h2 className="text-center font-bold text-[#132436] mb-4 uppercase tracking-wider text-sm">Resumo Detalhado dos Cálculos</h2>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  <div className="p-5 rounded-xl border-2 shadow-md" style={{ borderColor: resultado.siglaVencedora === 'PF' ? '#3b82f6' : '#e5e7eb', backgroundColor: resultado.siglaVencedora === 'PF' ? '#ffffff' : '#f3f4f6', opacity: 1 }}>
-                    <h3 className="font-bold text-xl text-[#132436] mb-4 border-b border-[#e5e7eb] pb-2 flex items-center justify-between">Pessoa Física (PF) {resultado.siglaVencedora === 'PF' && <span className="text-xs bg-[#eff6ff] text-[#1d4ed8] px-2 py-1 rounded-full uppercase">Recomendado</span>}</h3>
+                  <div className="p-5 rounded-xl border-2 shadow-md" style={{ borderColor: !vencedoraPJ ? '#3b82f6' : '#e5e7eb', backgroundColor: !vencedoraPJ ? '#ffffff' : '#f3f4f6' }}>
+                    <h3 className="font-bold text-xl text-[#132436] mb-4 border-b border-[#e5e7eb] pb-2 flex items-center justify-between">Pessoa Física (PF) {!vencedoraPJ && <span className="text-xs bg-[#eff6ff] text-[#1d4ed8] px-2 py-1 rounded-full uppercase">Recomendado</span>}</h3>
                     <div className="space-y-3 text-sm text-[#374151]">
-                      <div className="flex justify-between"><span>Base de Cálculo:</span> <span className="font-semibold">{brl(resultado.pf.base)}</span></div>
-                      <div className="flex justify-between"><span>Faixa IRPF:</span> <span className="font-semibold">{resultado.pf.faixa}</span></div>
-                      <div className="flex justify-between"><span>Dedução Permitida:</span> <span className="font-semibold text-[#15803d]">- {brl(resultado.pf.parcelaDedutivel)}</span></div>
+                      {pf.memoria.map((item) => (
+                        <div key={item.tributo} className="flex justify-between gap-3"><span>{item.tributo}{item.aliquota !== null && ` (${aliquotaPct(item.aliquota)})`}:</span> <span className="font-semibold whitespace-nowrap">{brl(item.valor)}</span></div>
+                      ))}
                     </div>
-                    <div className="mt-5 pt-3 border-t border-[#e5e7eb] flex justify-between items-end"><span className="font-bold text-[#132436]">Custo Mensal:</span><span className="text-2xl font-black text-[#CD371F]">{brl(resultado.pf.imposto)}</span></div>
+                    <div className="mt-5 pt-3 border-t border-[#e5e7eb] flex justify-between items-end"><span className="font-bold text-[#132436]">Custo Mensal:</span><span className="text-2xl font-black text-[#CD371F]">{brl(pf.imposto)}</span></div>
                   </div>
 
-                  <div className="p-5 rounded-xl border-2 shadow-md" style={{ borderColor: resultado.siglaVencedora === 'PJ' ? '#22c55e' : '#e5e7eb', backgroundColor: resultado.siglaVencedora === 'PJ' ? '#ffffff' : '#f3f4f6', opacity: 1 }}>
-                    <h3 className="font-bold text-xl text-[#132436] mb-4 border-b border-[#e5e7eb] pb-2 flex items-center justify-between">Pessoa Jurídica (PJ) {resultado.siglaVencedora === 'PJ' && <span className="text-xs bg-[#f0fdf4] text-[#15803d] px-2 py-1 rounded-full uppercase">Recomendado</span>}</h3>
+                  <div className="p-5 rounded-xl border-2 shadow-md" style={{ borderColor: vencedoraPJ ? '#22c55e' : '#e5e7eb', backgroundColor: vencedoraPJ ? '#ffffff' : '#f3f4f6' }}>
+                    <h3 className="font-bold text-xl text-[#132436] mb-4 border-b border-[#e5e7eb] pb-2 flex items-center justify-between">Pessoa Jurídica (PJ) {vencedoraPJ && <span className="text-xs bg-[#f0fdf4] text-[#15803d] px-2 py-1 rounded-full uppercase">Recomendado</span>}</h3>
                     <div className="space-y-3 text-sm text-[#374151]">
-                      {resultado.pj.anexo && (
+                      {resultado.anexo && (
                         <>
-                          <div className="flex justify-between"><span>Fator R:</span> <span className="font-semibold">{percentual(resultado.pj.fatorR)}</span></div>
-                          <div className="flex justify-between"><span>Anexo aplicado:</span> <span className="font-semibold">Anexo {resultado.pj.anexo}</span></div>
+                          <div className="flex justify-between"><span>Fator R:</span> <span className="font-semibold">{percentual(resultado.fatorR)}</span></div>
+                          <div className="flex justify-between"><span>Anexo aplicado:</span> <span className="font-semibold">Anexo {resultado.anexo}</span></div>
                         </>
                       )}
-                      <div className="flex justify-between"><span>Simples ({resultado.pj.aliquota}):</span> <span className="font-semibold">{brl(resultado.pj.simples)}</span></div>
-                      <div className="flex justify-between"><span>Pró-labore base:</span> <span className="font-semibold">{brl(resultado.pj.salarioBase)}</span></div>
-                      <div className="flex justify-between"><span>INSS Mensal (11%):</span> <span className="font-semibold">{brl(resultado.pj.inss)}</span></div>
+                      {pj.memoria.filter((item) => !item.informativo).map((item) => (
+                        <div key={item.tributo} className="flex justify-between gap-3"><span>{item.tributo}{item.aliquota !== null && ` (${aliquotaPct(item.aliquota)})`}:</span> <span className="font-semibold whitespace-nowrap">{brl(item.valor)}</span></div>
+                      ))}
+                      {pj.memoria.some((item) => item.informativo) && (
+                        <p className="text-xs text-[#4b5563]">CBS e IBS de transição (2026) aparecem na memória de cálculo como informativos e não somam no total.</p>
+                      )}
                     </div>
-                    <div className="mt-5 pt-3 border-t border-[#e5e7eb] flex justify-between items-end"><span className="font-bold text-[#132436]">Custo Mensal:</span><span className="text-2xl font-black text-[#CD371F]">{brl(resultado.pj.total)}</span></div>
+                    <div className="mt-5 pt-3 border-t border-[#e5e7eb] flex justify-between items-end"><span className="font-bold text-[#132436]">Custo Mensal:</span><span className="text-2xl font-black text-[#CD371F]">{brl(pj.imposto)}</span></div>
                   </div>
                 </div>
 
                 <div className="mt-8">
-                  <GraficoComparativo impostoPF={resultado.pf.imposto} impostoPJ={resultado.pj.total} />
-                  <MemoriaCalculo resultado={resultado} />
+                  <GraficoComparativo impostoPF={pf.imposto} impostoPJ={pj.imposto} />
+                  <MemoriaCalculo pf={pf} pj={pj} />
                   <p className="text-xs text-[#4b5563] border-t border-[#e5e7eb] pt-4">
-                    Aviso: os valores apresentados são estimativas para apoio à decisão, calculadas com as tabelas e alíquotas de 2026, e não substituem a orientação de um contador. Projeto do NAF Unichristus.
+                    Aviso: os valores apresentados são estimativas para apoio à decisão, calculadas com os parâmetros tributários de 2026, e não substituem a orientação de um contador. Projeto do NAF Unichristus.
                   </p>
                 </div>
               </div>
@@ -183,11 +196,11 @@ function ResultadoComparativo({ resultado }) {
                     <svg className="w-5 h-5 text-[#CD371F]" fill="currentColor" viewBox="0 0 20 20"><path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" clipRule="evenodd" /></svg>
                     Conteúdo Recomendado Para Você
                   </h2>
-                  <p className="text-sm text-gray-500">Separamos este vídeo do Sebrae para te ajudar a entender melhor o regime {resultado.siglaVencedora}.</p>
+                  <p className="text-sm text-gray-500">Separamos este vídeo do Sebrae para te ajudar a entender melhor o regime {resultado.melhorOpcao}.</p>
                 </div>
                 
                 <div className="aspect-video w-full max-w-2xl mx-auto rounded-xl overflow-hidden shadow-lg border border-gray-200">
-                  {resultado.siglaVencedora === 'PJ' ? (
+                  {vencedoraPJ ? (
                     <iframe className="w-full h-full" src="https://www.youtube.com/embed/yMlNDLDlk2c" title="Como funciona o Simples Nacional" frameBorder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowFullScreen></iframe>
                   ) : (
                     <iframe className="w-full h-full" src="https://www.youtube.com/embed/QtPQq3di4xI" title="Como fazer o Carnê-Leão e Livro Caixa" frameBorder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowFullScreen></iframe>

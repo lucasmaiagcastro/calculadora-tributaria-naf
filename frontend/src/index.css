@@ -112,3 +112,15 @@ html.dark .bg-blue-50:not(#resultado-comparativo *) {
 html.dark :is(button.bg-naf-blue, button.bg-\[\#132436\]):not(nav *):not(#resultado-comparativo *) {
   background-color: #2b4a6f;
 }
+
+html.dark :is(.hover\:bg-gray-50\/80:hover, .hover\:bg-gray-50:hover):not(#resultado-comparativo *) {
+  background-color: #1d2a3b;
+}
+
+html.dark .hover\:bg-red-50:hover:not(#resultado-comparativo *) {
+  background-color: #3a1d1d;
+}
+
+html.dark input[type="checkbox"] {
+  accent-color: #8fb4e6;
+}

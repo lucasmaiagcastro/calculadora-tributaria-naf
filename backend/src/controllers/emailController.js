@@ -7,13 +7,13 @@ const EMAIL_NAF = process.env.NAF_EMAIL || 'naf@localhost';
 const brl = (valor) => valor.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 const semQuebras = (texto) => texto.replace(/[\r\n]+/g, ' ').trim();
 
-const NOMES_PROFISSAO = {
-  psicologo: 'Psicólogo(a)',
-  arquiteto: 'Arquiteto(a)',
-  advogado: 'Advogado(a)',
-  medico: 'Médico(a)',
-  dentista: 'Dentista',
-};
+function descreverMemoria(regime, itens) {
+  return itens.map((item) => {
+    const aliquota = item.aliquota === null ? '' : ` x ${(item.aliquota * 100).toLocaleString('pt-BR', { maximumFractionDigits: 3 })}%`;
+    const informativo = item.informativo ? ' (informativo, não soma no total)' : '';
+    return `- ${regime} | ${item.tributo}: base ${brl(item.base)}${aliquota} = ${brl(item.valor)}${informativo}`;
+  });
+}
 
 const emailController = {
   contato: async (req, res) => {
@@ -47,36 +47,42 @@ const emailController = {
 
   resultado: async (req, res) => {
     try {
-      const { email, calculoId } = req.body;
+      const { email, simulacaoId } = req.body;
+      const id = Number(simulacaoId);
 
-      if (typeof email !== 'string' || !EMAIL_VALIDO.test(email.trim()) || typeof calculoId !== 'string') {
-        return res.status(400).json({ error: "Informe um e-mail válido e o cálculo a enviar." });
+      if (typeof email !== 'string' || !EMAIL_VALIDO.test(email.trim()) || !Number.isInteger(id) || id <= 0) {
+        return res.status(400).json({ error: "Informe um e-mail válido e a simulação a enviar." });
       }
 
-      const calculo = await prisma.calculo.findFirst({ where: { id: calculoId, userId: req.userId } });
-      if (!calculo) {
-        return res.status(404).json({ error: "Cálculo não encontrado." });
+      const simulacao = await prisma.simulacao.findUnique({ where: { id }, include: { profissao: true } });
+      if (!simulacao) {
+        return res.status(404).json({ error: "Simulação não encontrada." });
       }
 
+      const { pf, pj } = simulacao.memoria;
       const linhas = [
         'Resultado da simulação tributária (valores estimativos, base 2026)',
         '',
-        `Profissão: ${NOMES_PROFISSAO[calculo.tipoProfissao] ?? calculo.tipoProfissao}`,
-        `Renda mensal: ${brl(calculo.faturamento)}`,
-        `Custos dedutíveis: ${brl(calculo.custos ?? 0)}`,
+        `Profissão: ${simulacao.profissao.nome}`,
+        `Renda mensal: ${brl(simulacao.rendaMensal)}`,
+        `Custos mensais: ${brl(simulacao.custosMensais)}`,
       ];
-      if (calculo.anexo) {
+      if (simulacao.anexo) {
         linhas.push(
-          `Pró-labore/folha mensal: ${brl(calculo.proLabore)}`,
-          `Fator R: ${(calculo.fatorR * 100).toFixed(2).replace('.', ',')}% (Anexo ${calculo.anexo})`,
+          `Pró-labore/folha mensal: ${brl(simulacao.folhaPagamento)}`,
+          `Fator R: ${(simulacao.fatorR * 100).toFixed(2).replace('.', ',')}% (Anexo ${simulacao.anexo})`,
         );
       }
       linhas.push(
         '',
-        `Imposto como Pessoa Física: ${brl(calculo.impostoPF)}`,
-        `Imposto como Pessoa Jurídica: ${brl(calculo.impostoPJ)}`,
-        `Opção mais vantajosa: ${calculo.melhorOpcao}`,
-        `Economia mensal: ${brl(calculo.economiaMensal)}`,
+        `Imposto como Pessoa Física: ${brl(simulacao.impostoPF)}`,
+        `Imposto como Pessoa Jurídica: ${brl(simulacao.impostoPJ)}`,
+        `Opção mais vantajosa: ${simulacao.melhorOpcao === 'PJ' ? 'Pessoa Jurídica (PJ)' : 'Pessoa Física (PF)'}`,
+        `Economia mensal: ${brl(simulacao.economiaMensal)}`,
+        '',
+        'Memória de cálculo',
+        ...descreverMemoria('PF', pf.memoria),
+        ...descreverMemoria('PJ', pj.memoria),
         '',
         'Esta simulação é uma estimativa e não substitui a orientação de um contador.',
         'NAF - Núcleo de Apoio Contábil e Fiscal - Unichristus',

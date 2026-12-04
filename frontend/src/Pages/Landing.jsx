@@ -16,7 +16,7 @@ export default function Landing() {
             </p>
             <div className="flex flex-col sm:flex-row justify-center gap-4">
               <button 
-                onClick={() => navigate(localStorage.getItem("token") ? "/" : "/login")}
+                onClick={() => navigate("/")}
                 className="bg-naf-red text-white text-lg font-bold px-8 py-4 rounded-xl hover:bg-[#a62b18] transition shadow-lg hover:scale-105 cursor-pointer"
               >
                 Acessar Calculadora

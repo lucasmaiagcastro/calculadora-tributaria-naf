@@ -1,7 +1,6 @@
 const express = require('express');
 const cors = require('cors');
 const authRoutes = require('./routes/authRoutes');
-const calculoRoutes = require('./routes/calculoRoutes');
 const emailRoutes = require('./routes/emailRoutes');
 const apiRoutes = require('./routes/apiRoutes');
 const healthController = require('./controllers/healthController');
@@ -24,7 +23,6 @@ app.use('/api', apiRoutes);
 app.use('/api', rotaNaoEncontrada);
 
 app.use('/auth', authRoutes);
-app.use('/calculos', calculoRoutes);
 app.use('/send-email', emailRoutes);
 
 app.get('/', (req, res) => {

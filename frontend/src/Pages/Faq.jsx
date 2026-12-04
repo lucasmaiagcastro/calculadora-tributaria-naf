@@ -7,7 +7,7 @@ const faqs = [
   },
   {
     pergunta: "Quais tributos são considerados no comparativo?",
-    resposta: "Para Pessoa Física, utilizamos a Tabela Progressiva do IRPF abatendo as despesas do Livro Caixa. Para Pessoa Jurídica, aplicamos as alíquotas iniciais do Simples Nacional (Anexos III, IV ou V, conforme a profissão) e o INSS de 11% sobre o pró-labore."
+    resposta: "Para Pessoa Física, a Tabela Progressiva do IRPF pela modalidade mais vantajosa (despesas ou desconto simplificado), com o redutor da Lei 15.270/2025. Para Pessoa Jurídica, o DAS do Simples Nacional (Anexos III, IV ou V, conforme a profissão), o INSS e o IRRF sobre o pró-labore. CBS e IBS de 2026 aparecem como informativos."
   },
   {
     pergunta: "Vale a pena abrir CNPJ ganhando pouco?",
@@ -23,11 +23,11 @@ const faqs = [
   },
   {
     pergunta: "Qual é o ano-base dos cálculos da ferramenta?",
-    resposta: "Os cálculos usam as tabelas do IRPF, o salário mínimo (R$ 1.621,00) e as alíquotas do Simples Nacional configuradas para o ano-calendário de 2026."
+    resposta: "Os cálculos usam os parâmetros tributários de 2026 (faixas do IRPF, salário mínimo e alíquotas do Simples Nacional), carregados do banco de dados da aplicação."
   },
   {
     pergunta: "O sistema armazena meus dados financeiros?",
-    resposta: "Sim. Cada simulação (profissão, renda, custos, pró-labore e resultados) é salva na sua conta para consulta na página Histórico. Os dados são vinculados ao seu usuário e não são compartilhados."
+    resposta: "Sim. Cada simulação (profissão, renda, custos, pró-labore e resultados) é gravada no banco de dados da aplicação e aparece na página Histórico, onde pode ser reaberta, excluída ou comparada com outras."
   }
 ];
 
