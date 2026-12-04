@@ -25,7 +25,7 @@ function Tabela({ titulo, memoria, totalImpostos }) {
               >
                 <th scope="row" className={`py-2 px-3 text-left ${tributo || resultado ? "font-semibold" : "font-normal"}`}>
                   {item.descricao}
-                  {item.informativo && <span className="block text-xs font-normal">Informativo: não soma no total</span>}
+                  {item.informativo && <span className="block text-xs font-normal">Informativo: já incluído no Simples Nacional</span>}
                 </th>
                 <td className="py-2 px-3 text-right">{item.base === null ? "—" : brl(item.base)}</td>
                 <td className="py-2 px-3 text-right">{item.aliquota === null ? "—" : aliquotaPct(item.aliquota)}</td>

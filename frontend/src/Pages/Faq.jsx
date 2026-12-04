@@ -7,7 +7,7 @@ const faqs = [
   },
   {
     pergunta: "Quais tributos são considerados no comparativo?",
-    resposta: "Para Pessoa Física, o INSS de 20% e o IRPF pela tabela simplificada de 2026 (isento até R$ 5.000). Para Pessoa Jurídica, o DAS do Simples Nacional (Anexo III, IV ou V, conforme a profissão), a CBS e o IBS de transição de 2026 e, sobre o lucro mensal acima de R$ 50.000, o imposto sobre a distribuição de lucros."
+    resposta: "Para Pessoa Física, o INSS de 20% e o IRPF pela tabela simplificada de 2026 (isento até R$ 5.000). Para Pessoa Jurídica, o DAS do Simples Nacional (Anexo III, IV ou V, conforme a profissão), que já contempla a CBS e o IBS de transição de 2026 e, sobre o lucro mensal acima de R$ 50.000, o imposto sobre a distribuição de lucros."
   },
   {
     pergunta: "Vale a pena abrir CNPJ ganhando pouco?",

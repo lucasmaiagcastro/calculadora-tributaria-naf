@@ -150,7 +150,7 @@ function ResultadoComparativo({ resultado }) {
                           <div key={item.descricao} className="flex justify-between gap-3"><span>{item.descricao}{item.aliquota !== null && !item.descricao.includes("faixa") && ` (${aliquotaPct(item.aliquota)})`}:</span> <span className="font-semibold whitespace-nowrap">{brl(item.valor)}</span></div>
                         ))}
                         {regime.memoria.some((item) => item.informativo) && (
-                          <p className="text-xs text-[#4b5563]">CBS e IBS de transição (2026) aparecem na memória de cálculo como informativos e não somam no total.</p>
+                          <p className="text-xs text-[#4b5563]">CBS e IBS de transição (2026) já estão incluídos no Simples Nacional e aparecem na memória de cálculo apenas como informativos.</p>
                         )}
                         <div className="flex justify-between gap-3 pt-3 border-t border-[#e5e7eb]"><span className="font-semibold">Total de impostos:</span> <span className="font-bold whitespace-nowrap">{brl(regime.totalImpostos)}</span></div>
                       </div>
