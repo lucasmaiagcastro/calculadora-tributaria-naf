@@ -13,6 +13,7 @@ services:
     environment:
       - WATCHPACK_POLLING=true
       - VITE_API_URL=${VITE_API_URL}
+      - FRONTEND_PORT=${FRONTEND_PORT}
     depends_on:
       - backend
 
@@ -28,6 +29,7 @@ services:
       - /app/node_modules
     environment:
       - NODE_ENV=${NODE_ENV}
+      - BACKEND_PORT=${BACKEND_PORT}
       - DATABASE_URL=${DATABASE_URL}
       - JWT_SECRET=${JWT_SECRET}
       - SMTP_HOST=${SMTP_HOST:-}

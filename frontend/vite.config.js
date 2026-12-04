@@ -5,4 +5,5 @@ import tailwindcss from '@tailwindcss/vite'
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [react(), tailwindcss(),],
+  server: { port: Number(process.env.FRONTEND_PORT) || 5173, strictPort: true },
 })
