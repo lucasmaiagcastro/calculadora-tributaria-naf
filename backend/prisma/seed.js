@@ -46,7 +46,7 @@ function parametrosPJ() {
     { grupo: 'PJ', codigo: 'dividendos_aliquota', descricao: 'Alíquota sobre o excedente do lucro distribuído', valor: 0.1 },
     { grupo: 'PJ', codigo: 'cbs_aliquota', descricao: 'CBS: alíquota de transição de 2026 (LC 214/2025)', valor: 0.009 },
     { grupo: 'PJ', codigo: 'ibs_aliquota', descricao: 'IBS: alíquota de transição de 2026 (LC 214/2025)', valor: 0.001 },
-    { grupo: 'PJ', codigo: 'cbs_ibs_somam_no_total', descricao: 'CBS e IBS entram no total de impostos da PJ em 2026? (1 = sim, 0 = apenas informativos)', valor: 1 },
+    { grupo: 'PJ', codigo: 'cbs_ibs_somam_no_total', descricao: 'CBS e IBS somam ao total de impostos da PJ em 2026? (1 = sim, 0 = já incluídos no Simples Nacional, apenas informativos)', valor: 0 },
   ];
 }
 

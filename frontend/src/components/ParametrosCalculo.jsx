@@ -113,7 +113,7 @@ function Conteudo({ parametros, profissoes }) {
           })}
           <li className="flex items-start gap-2">
             <Icone />
-            <span><strong>CBS e IBS de transição (2026):</strong> {aliquotaPct(valorPJ("cbs_aliquota"))} e {aliquotaPct(valorPJ("ibs_aliquota"))} da receita, {cbsIbsSomam ? "somados ao total de impostos da PJ" : "exibidos como informativos"}.</span>
+            <span><strong>CBS e IBS de transição (2026):</strong> {aliquotaPct(valorPJ("cbs_aliquota"))} e {aliquotaPct(valorPJ("ibs_aliquota"))} da receita, {cbsIbsSomam ? "somados ao total de impostos da PJ" : "já incluídos no Simples Nacional (exibidos como informativos)"}.</span>
           </li>
         </ul>
         <p className="text-sm text-gray-700 mt-4">

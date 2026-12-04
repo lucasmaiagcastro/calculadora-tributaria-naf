@@ -10,7 +10,7 @@ const semQuebras = (texto) => texto.replace(/[\r\n]+/g, ' ').trim();
 function descreverMemoria(regime, itens) {
   return itens.map((item) => {
     if (item.tipo !== 'tributo') return `- ${regime} | ${item.descricao}: ${brl(item.valor)}`;
-    const informativo = item.informativo ? ' (informativo, não soma no total)' : '';
+    const informativo = item.informativo ? ' (informativo, já incluído no Simples Nacional)' : '';
     const aliquota = (item.aliquota * 100).toLocaleString('pt-BR', { maximumFractionDigits: 3 });
     return `- ${regime} | ${item.descricao}: base ${brl(item.base)} x ${aliquota}% = ${brl(item.valor)}${informativo}`;
   });
