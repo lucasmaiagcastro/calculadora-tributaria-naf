@@ -7,11 +7,11 @@ const faqs = [
   },
   {
     pergunta: "Quais tributos são considerados no comparativo?",
-    resposta: "Para Pessoa Física, a Tabela Progressiva do IRPF pela modalidade mais vantajosa (despesas ou desconto simplificado), com o redutor da Lei 15.270/2025. Para Pessoa Jurídica, o DAS do Simples Nacional (Anexos III, IV ou V, conforme a profissão), o INSS e o IRRF sobre o pró-labore. CBS e IBS de 2026 aparecem como informativos."
+    resposta: "Para Pessoa Física, o INSS de 20% e o IRPF pela tabela simplificada de 2026 (isento até R$ 5.000). Para Pessoa Jurídica, o DAS do Simples Nacional (Anexo III, IV ou V, conforme a profissão), a CBS e o IBS de transição de 2026 e, sobre o lucro mensal acima de R$ 50.000, o imposto sobre a distribuição de lucros."
   },
   {
     pergunta: "Vale a pena abrir CNPJ ganhando pouco?",
-    resposta: "Muitas vezes, sim! É um mito que CNPJ é só para quem ganha muito. O comparativo mostra o ponto de virada em que os 27,5% da Pessoa Física se tornam mais caros que os impostos do Simples Nacional."
+    resposta: "Muitas vezes, sim! É um mito que CNPJ é só para quem ganha muito. O comparativo mostra, pela renda líquida, qual regime deixa mais dinheiro no seu bolso, junto com o total de impostos de cada um."
   },
   {
     pergunta: "O que é o Fator R?",

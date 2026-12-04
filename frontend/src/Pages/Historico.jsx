@@ -54,8 +54,8 @@ export default function Historico() {
 
   const exportarCsv = () => {
     const cabecalho = [
-      "Data", "Profissão", "Renda (R$)", "Custos (R$)", "Pró-labore (R$)", "Fator R (%)", "Anexo",
-      "Imposto PF (R$)", "Imposto PJ (R$)", "Melhor opção", "Economia mensal (R$)",
+      "Data", "Profissão", "Renda (R$)", "Custos (R$)", "Pró-labore/folha (R$)", "Fator R (%)", "Anexo",
+      "Impostos PF (R$)", "Impostos PJ (R$)", "Renda líquida PF (R$)", "Renda líquida PJ (R$)", "Mais vantajosa", "Diferença de renda líquida (R$)",
     ];
     const linhas = simulacoes.map((s) => [
       new Date(s.criadaEm).toLocaleString("pt-BR"),
@@ -67,8 +67,10 @@ export default function Historico() {
       s.anexo,
       numeroCsv(s.impostoPF),
       numeroCsv(s.impostoPJ),
+      numeroCsv(s.rendaLiquidaPF),
+      numeroCsv(s.rendaLiquidaPJ),
       s.melhorOpcao,
-      numeroCsv(s.economiaMensal),
+      numeroCsv(s.diferencaRendaLiquida),
     ]);
     baixarCsv("historico-simulacoes.csv", cabecalho, linhas);
   };
@@ -82,7 +84,7 @@ export default function Historico() {
         <div className={`text-center mb-8 transition-all duration-[700ms] ease-out delay-[200ms] ${isVisible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-6"}`}>
           <h1 className="text-3xl font-bold text-[#132436] mb-2">Suas Simulações Salvas</h1>
           <p className="text-[#374151] font-medium max-w-xl mx-auto">
-            Reabra, exclua ou compare até três simulações lado a lado.
+            Reabra, exclua ou compare até três simulações lado a lado. A diferença é a de renda líquida entre PF e PJ.
           </p>
         </div>
 
@@ -138,11 +140,13 @@ export default function Historico() {
                       <th scope="col" className="py-4 px-3 text-left">Profissão</th>
                       <th scope="col" className="py-4 px-3 text-left">Renda</th>
                       <th scope="col" className="py-4 px-3 text-left">Custos</th>
-                      <th scope="col" className="py-4 px-3 text-left">Imposto PF</th>
-                      <th scope="col" className="py-4 px-3 text-left">Imposto PJ</th>
+                      <th scope="col" className="py-4 px-3 text-left">Impostos PF</th>
+                      <th scope="col" className="py-4 px-3 text-left">Impostos PJ</th>
+                      <th scope="col" className="py-4 px-3 text-left">Renda líquida PF</th>
+                      <th scope="col" className="py-4 px-3 text-left">Renda líquida PJ</th>
                       <th scope="col" className="py-4 px-3 text-left">Fator R</th>
-                      <th scope="col" className="py-4 px-3 text-center">Melhor Opção</th>
-                      <th scope="col" className="py-4 px-3 text-right">Economia</th>
+                      <th scope="col" className="py-4 px-3 text-center">Mais vantajosa</th>
+                      <th scope="col" className="py-4 px-3 text-right">Diferença</th>
                       <th scope="col" className="py-4 px-3 text-center">Ações</th>
                     </tr>
                   </thead>
@@ -166,6 +170,8 @@ export default function Historico() {
                           <td className="py-4 px-3 text-gray-600 whitespace-nowrap">{item.custosMensais ? brl(item.custosMensais) : "—"}</td>
                           <td className="py-4 px-3 text-[#CD371F] font-medium whitespace-nowrap">{brl(item.impostoPF)}</td>
                           <td className="py-4 px-3 text-[#CD371F] font-medium whitespace-nowrap">{brl(item.impostoPJ)}</td>
+                          <td className="py-4 px-3 text-green-700 font-medium whitespace-nowrap">{brl(item.rendaLiquidaPF)}</td>
+                          <td className="py-4 px-3 text-green-700 font-medium whitespace-nowrap">{brl(item.rendaLiquidaPJ)}</td>
                           <td className="py-4 px-3 text-gray-600 whitespace-nowrap">{item.anexo ? `${percentual(item.fatorR)} · Anexo ${item.anexo}` : "—"}</td>
                           <td className="py-4 px-3 text-center">
                             <span className={`inline-block px-3 py-1 rounded-full text-xs font-bold uppercase ${
@@ -176,7 +182,7 @@ export default function Historico() {
                               {item.melhorOpcao}
                             </span>
                           </td>
-                          <td className="py-4 px-3 text-right font-bold text-green-700 whitespace-nowrap">{brl(item.economiaMensal)}</td>
+                          <td className="py-4 px-3 text-right font-bold text-green-700 whitespace-nowrap">{brl(item.diferencaRendaLiquida)}</td>
                           <td className="py-4 px-3">
                             {confirmando === item.id ? (
                               <div className="flex flex-wrap justify-center gap-2" role="group" aria-label={`Confirmar a exclusão da simulação ${item.id}`} onKeyDown={(e) => e.key === "Escape" && cancelarExclusao(item.id)}>
