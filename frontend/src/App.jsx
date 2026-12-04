@@ -1,6 +1,6 @@
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import Layout from "./components/Layout";
-import RotaProtegida from "./components/RotaProtegida";
+import { SimulacaoProvider } from "./context/SimulacaoProvider";
 import Landing from "./Pages/Landing";
 import Login from "./Pages/Login";
 import Cadastro from "./Pages/Cadastro";
@@ -15,24 +15,24 @@ import NotFound from "./Pages/NotFound";
 function App() {
   return (
     <BrowserRouter>
-      <Routes>
-        <Route element={<Layout />}>
-          <Route path="/inicio" element={<Landing />} />
-          <Route path="/login" element={<Login />} />
-          <Route path="/cadastro" element={<Cadastro />} />
-          <Route path="/recuperar-senha" element={<RecuperarSenha />} />
-          <Route path="/faq" element={<Faq />} />
-          <Route path="/sobre" element={<Sobre />} />
+      <SimulacaoProvider>
+        <Routes>
+          <Route element={<Layout />}>
+            <Route path="/inicio" element={<Landing />} />
+            <Route path="/login" element={<Login />} />
+            <Route path="/cadastro" element={<Cadastro />} />
+            <Route path="/recuperar-senha" element={<RecuperarSenha />} />
+            <Route path="/faq" element={<Faq />} />
+            <Route path="/sobre" element={<Sobre />} />
 
-          <Route element={<RotaProtegida />}>
             <Route path="/" element={<Formulario />} />
             <Route path="/comparativo" element={<Comparativo />} />
             <Route path="/historico" element={<Historico />} />
-          </Route>
 
-          <Route path="*" element={<NotFound />} />
-        </Route>
-      </Routes>
+            <Route path="*" element={<NotFound />} />
+          </Route>
+        </Routes>
+      </SimulacaoProvider>
     </BrowserRouter>
   );
 }

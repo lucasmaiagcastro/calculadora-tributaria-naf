@@ -1,5 +1,6 @@
 import { useState } from "react";
 import api from "../services/api";
+import ParametrosCalculo from "../components/ParametrosCalculo";
 
 export default function Sobre() {
   const [formData, setFormData] = useState({ nome: "", email: "", mensagem: "" });
@@ -41,83 +42,7 @@ export default function Sobre() {
         </p>
       </section>
 
-      <section className="w-full max-w-6xl bg-white rounded-3xl shadow-md border border-naf-gray/20 p-8 mb-12">
-          <h2 className="text-2xl font-bold text-naf-blue mb-6 border-b border-naf-gray/20 pb-4">Como os cálculos são feitos</h2>
-          
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-10">
-            <div>
-              <h3 className="text-lg font-bold text-naf-red mb-3">Pessoa Física (PF)</h3>
-              <p className="text-sm text-gray-700 mb-4">
-                A tributação da PF utiliza a tabela progressiva do IRPF. O sistema abate os seus <strong>custos mensais</strong> (despesas de livro caixa) da sua <strong>renda</strong>. O valor restante é a "Base de Cálculo", que é encaixada na tabela abaixo:
-              </p>
-              
-              <div className="overflow-x-auto rounded-xl border border-naf-gray/30">
-                <table className="min-w-full text-xs text-gray-700">
-                  <caption className="sr-only">Tabela progressiva mensal do IRPF</caption>
-                  <thead className="bg-naf-blue text-white">
-                    <tr>
-                      <th scope="col" className="py-2 px-3 text-left">Base (R$)</th>
-                      <th scope="col" className="py-2 px-3 text-left">Alíquota</th>
-                      <th scope="col" className="py-2 px-3 text-left">Deduzir (R$)</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr className="bg-gray-50 border-b border-naf-gray/20">
-                      <td className="py-2 px-3">Até 2.428,80</td>
-                      <td className="py-2 px-3 font-semibold text-green-800">Isento</td>
-                      <td className="py-2 px-3">—</td>
-                    </tr>
-                    <tr className="border-b border-naf-gray/20">
-                      <td className="py-2 px-3">2.428,81 a 2.826,65</td>
-                      <td className="py-2 px-3">7,5%</td>
-                      <td className="py-2 px-3">182,16</td>
-                    </tr>
-                    <tr className="bg-gray-50 border-b border-naf-gray/20">
-                      <td className="py-2 px-3">2.826,66 a 3.751,05</td>
-                      <td className="py-2 px-3">15%</td>
-                      <td className="py-2 px-3">394,16</td>
-                    </tr>
-                    <tr className="border-b border-naf-gray/20">
-                      <td className="py-2 px-3">3.751,06 a 4.664,68</td>
-                      <td className="py-2 px-3">22,5%</td>
-                      <td className="py-2 px-3">675,49</td>
-                    </tr>
-                    <tr className="bg-gray-50">
-                      <td className="py-2 px-3">Acima de 4.664,68</td>
-                      <td className="py-2 px-3 font-semibold text-naf-red">27,5%</td>
-                      <td className="py-2 px-3">908,73</td>
-                    </tr>
-                  </tbody>
-                </table>
-              </div>
-            </div>
-
-            <div>
-              <h3 className="text-lg font-bold text-naf-red mb-3">Pessoa Jurídica (PJ)</h3>
-              <p className="text-sm text-gray-700 mb-4">
-                A tributação PJ é simulada com base no <strong>Simples Nacional</strong>. A alíquota inicial varia conforme a sua categoria profissional, além de englobar a contribuição previdenciária obrigatória (INSS).
-              </p>
-              <ul className="space-y-3 text-sm text-gray-700 bg-naf-light/50 p-5 rounded-xl border border-naf-gray/20">
-                <li className="flex items-start gap-2">
-                  <svg className="w-5 h-5 text-naf-blue mt-0.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
-                  <span><strong>Psicólogos e Arquitetos (Anexo III):</strong> Iniciam com 6% de imposto sobre o faturamento.</span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <svg className="w-5 h-5 text-naf-blue mt-0.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
-                  <span><strong>Advogados (Anexo IV):</strong> Iniciam com 4,5% de imposto sobre o faturamento.</span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <svg className="w-5 h-5 text-naf-blue mt-0.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
-                  <span><strong>Médicos e Dentistas (Fator R):</strong> Fator R = pró-labore ÷ faturamento. Com 28% ou mais, aplica-se o Anexo III (6%); abaixo disso, o Anexo V (15,5%).</span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <svg className="w-5 h-5 text-naf-blue mt-0.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
-                  <span><strong>INSS (Pró-labore):</strong> Calculado em 11% sobre o pró-labore (respeitando o mínimo de 1 salário mínimo vigente). Para Médicos e Dentistas, usa-se o pró-labore informado; para as demais profissões, 28% do faturamento.</span>
-                </li>
-              </ul>
-            </div>
-          </div>
-        </section>
+      <ParametrosCalculo />
 
       <section className="w-full max-w-2xl bg-white rounded-3xl shadow-lg border border-naf-gray/20 p-8 mb-4">
         <div className="text-center mb-6">

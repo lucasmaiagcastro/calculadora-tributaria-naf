@@ -1,23 +1,27 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import api from "../services/api";
-
-const PROFISSOES_FATOR_R = ["medico", "dentista"];
+import { useSimulacao } from "../context/useSimulacao";
+import { brl } from "../utils/formatar";
 
 export default function Formulario() {
+  const { profissoes, simulacao, simular, rendaMaxima, carregarProfissoes } = useSimulacao();
+
+  const [escolhida, setEscolhida] = useState("");
   const [renda, setRenda] = useState("");
   const [custos, setCustos] = useState("");
-  const [erro, setErro] = useState("");
-  const [mensagemErro, setMensagemErro] = useState("");
-  const [calculando, setCalculando] = useState(false);
+  const [folha, setFolha] = useState("");
+  const [erroRenda, setErroRenda] = useState("");
+  const [erroFolha, setErroFolha] = useState("");
   const [isVisible, setIsVisible] = useState(false);
   const [showTooltipRenda, setShowTooltipRenda] = useState(false);
   const [showTooltipCustos, setShowTooltipCustos] = useState(false);
-  const [profissao, setProfissao] = useState("psicologo");
-  const [proLabore, setProLabore] = useState("");
-  const usaFatorR = PROFISSOES_FATOR_R.includes(profissao);
 
   const navigate = useNavigate();
+
+  const lista = profissoes.dados ?? [];
+  const codigo = escolhida || lista[0]?.codigo || "";
+  const usaFatorR = Boolean(lista.find((p) => p.codigo === codigo)?.usaFatorR);
+  const calculando = simulacao.status === "carregando";
 
   useEffect(() => {
     const timer = setTimeout(() => setIsVisible(true), 100);
@@ -26,92 +30,45 @@ export default function Formulario() {
 
   const handleRendaChange = (e) => {
     const valor = parseFloat(e.target.value);
-    if (valor > 15000) {
-      setErro("O valor máximo permitido é R$ 15.000,00");
-      setRenda(15000);
+    if (valor > rendaMaxima) {
+      setErroRenda(`O valor máximo permitido é ${brl(rendaMaxima)}`);
+      setRenda(String(rendaMaxima));
     } else {
-      setErro("");
+      setErroRenda("");
       setRenda(e.target.value);
     }
   };
 
   const calcularComparativo = async () => {
     const rendaNum = parseFloat(renda);
-    const custosNum = custos === "" ? 0 : parseFloat(custos);
+    const folhaNum = parseFloat(folha);
 
-    const proLaboreNum = parseFloat(proLabore);
-
-    if (isNaN(rendaNum) || isNaN(custosNum)) {
-      setMensagemErro("Por favor, insira valores válidos.");
-      return;
+    let valido = true;
+    if (Number.isNaN(rendaNum) || rendaNum <= 0) {
+      setErroRenda("Informe a renda mensal, um valor maior que zero.");
+      valido = false;
     }
-
-    if (usaFatorR && (isNaN(proLaboreNum) || proLaboreNum < 0 || proLaboreNum > rendaNum)) {
-      setMensagemErro("Informe o pró-labore/folha mensal, entre R$ 0,00 e o valor da renda.");
-      return;
+    if (usaFatorR && (Number.isNaN(folhaNum) || folhaNum < 0 || folhaNum > rendaNum)) {
+      setErroFolha("Informe o pró-labore/folha mensal, entre R$ 0,00 e o valor da renda.");
+      valido = false;
+    } else {
+      setErroFolha("");
     }
+    if (!valido) return;
 
-    setMensagemErro("");
-    setCalculando(true);
+    const sucesso = await simular({
+      profissao: codigo,
+      rendaMensal: rendaNum,
+      custosMensais: custos === "" ? 0 : parseFloat(custos),
+      folhaPagamento: usaFatorR ? folhaNum : undefined,
+    });
 
-    try {
-      const response = await api.post("/calculos", {
-        tipoProfissao: profissao,
-        faturamento: rendaNum,
-        custos: custosNum,
-        proLabore: usaFatorR ? proLaboreNum : undefined
-      });
-
-      const { id, impostoPF, impostoPJ, melhorOpcao, economiaMensal, fatorR, anexo } = response.data.calculo;
-
-      const basePF = rendaNum - custosNum;
-      let faixaPF = "Isento";
-      let parcelaDedutivel = 0;
-
-      if (basePF <= 2428.8) faixaPF = "Isento";
-      else if (basePF <= 2826.65) { faixaPF = "7,5%"; parcelaDedutivel = 182.16; }
-      else if (basePF <= 3751.05) { faixaPF = "15%"; parcelaDedutivel = 394.16; }
-      else if (basePF <= 4664.68) { faixaPF = "22,5%"; parcelaDedutivel = 675.49; }
-      else { faixaPF = "27,5%"; parcelaDedutivel = 908.73; }
-
-      let taxaSimples = profissao === "advogado" ? 0.045 : 0.06;
-      if (usaFatorR) taxaSimples = anexo === "III" ? 0.06 : 0.155;
-      const aliquotaPJ = `${(taxaSimples * 100).toString().replace(".", ",")}%`;
-      const proLaboreBase = usaFatorR ? proLaboreNum : rendaNum * 0.28;
-      const salarioMin = 1621;
-      const salarioBase = Math.max(proLaboreBase, salarioMin);
-      const inss = salarioBase * 0.11;
-
-      const siglaVencedora = melhorOpcao.includes("PJ") ? "PJ" : "PF";
-
-      const resultado = {
-        calculoId: id,
-        renda: rendaNum,
-        custos: custosNum,
-        proLabore: usaFatorR ? proLaboreNum : null,
-        pf: { base: basePF, faixa: faixaPF, parcelaDedutivel, imposto: impostoPF },
-        pj: { simples: rendaNum * taxaSimples, aliquota: aliquotaPJ, salarioBase, inss, total: impostoPJ, fatorR, anexo },
-        maisVantajoso: melhorOpcao,
-        siglaVencedora,
-        diferenca: economiaMensal,
-        profissao
-      };
-
-      navigate("/comparativo", { state: { resultado } });
-
-    } catch (error) {
-      console.error("Erro ao salvar comparativo no banco:", error);
-      const mensagemApi = error.response?.data?.error || "Erro ao processar o comparativo no servidor.";
-      setMensagemErro(mensagemApi);
-    } finally {
-      setCalculando(false);
-    }
+    if (sucesso) navigate("/comparativo");
   };
 
   return (
     <div className="flex flex-col flex-grow bg-[#EFEFEF]">
       <main className="flex-grow flex flex-col items-center py-10 px-4">
-        {/* CABEÇALHO DA PÁGINA */}
         <div className={`text-center mb-8 transition-all duration-[700ms] ease-out delay-[200ms] ${isVisible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-6"}`}>
           <h1 className="text-3xl font-bold text-[#132436] mb-2">Descubra onde você paga menos impostos</h1>
           <p className="text-[#374151] font-medium max-w-xl mx-auto">
@@ -119,7 +76,6 @@ export default function Formulario() {
           </p>
         </div>
 
-        {/* CONTAINER DOS INPUTS */}
         <div
           className={`w-full max-w-4xl bg-white rounded-3xl shadow-xl border border-gray-200 transition-all duration-[700ms] ease-out delay-[400ms] ${
             isVisible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-6"
@@ -130,16 +86,24 @@ export default function Formulario() {
               <label htmlFor="profissao" className="block mb-2 text-sm font-medium text-[#132436]">Sua Profissão</label>
               <select
                 id="profissao"
-                value={profissao}
-                onChange={(e) => setProfissao(e.target.value)}
-                className="w-full border border-gray-500 px-4 py-3 rounded-xl focus:ring-2 focus:ring-[#CD371F] outline-none transition cursor-pointer"
+                value={codigo}
+                onChange={(e) => setEscolhida(e.target.value)}
+                disabled={profissoes.status !== "sucesso"}
+                aria-busy={profissoes.status === "carregando"}
+                className="w-full border border-gray-500 px-4 py-3 rounded-xl focus:ring-2 focus:ring-[#CD371F] outline-none transition cursor-pointer disabled:cursor-wait"
               >
-                <option value="psicologo">Psicólogo(a)</option>
-                <option value="arquiteto">Arquiteto(a)</option>
-                <option value="advogado">Advogado(a)</option>
-                <option value="medico">Médico(a)</option>
-                <option value="dentista">Dentista</option>
+                {profissoes.status === "carregando" && <option value="">Carregando profissões...</option>}
+                {profissoes.status === "erro" && <option value="">Profissões indisponíveis</option>}
+                {lista.map((profissao) => (
+                  <option key={profissao.codigo} value={profissao.codigo}>{profissao.nome}</option>
+                ))}
               </select>
+              {profissoes.status === "erro" && (
+                <p role="alert" className="text-[#CD371F] text-sm mt-1 font-medium">
+                  {profissoes.erro}{" "}
+                  <button type="button" onClick={carregarProfissoes} className="underline font-bold cursor-pointer">Tentar novamente</button>
+                </p>
+              )}
             </div>
 
             <div className="w-full">
@@ -163,15 +127,17 @@ export default function Formulario() {
               <input
                 id="renda"
                 type="number"
+                step="0.01"
+                min="0"
                 value={renda}
-                aria-invalid={Boolean(erro)}
-                aria-describedby={erro ? "renda-erro" : undefined}
+                aria-invalid={Boolean(erroRenda)}
+                aria-describedby={erroRenda ? "renda-erro" : undefined}
                 onChange={handleRendaChange}
-                max="15000"
+                max={rendaMaxima}
                 placeholder="Ex: 5000"
                 className="w-full border border-gray-500 px-4 py-3 rounded-xl focus:ring-2 focus:ring-[#CD371F] outline-none transition"
               />
-              {erro && <p id="renda-erro" role="alert" className="text-[#CD371F] text-sm mt-1 font-medium">{erro}</p>}
+              {erroRenda && <p id="renda-erro" role="alert" className="text-[#CD371F] text-sm mt-1 font-medium">{erroRenda}</p>}
             </div>
 
             <div className="w-full">
@@ -195,6 +161,8 @@ export default function Formulario() {
               <input
                 id="custos"
                 type="number"
+                step="0.01"
+                min="0"
                 value={custos}
                 onChange={(e) => setCustos(e.target.value)}
                 placeholder="Ex: 800"
@@ -208,22 +176,33 @@ export default function Formulario() {
                 <input
                   id="pro-labore"
                   type="number"
-                  value={proLabore}
-                  onChange={(e) => setProLabore(e.target.value)}
+                  step="0.01"
+                  min="0"
+                  value={folha}
+                  aria-invalid={Boolean(erroFolha)}
+                  aria-describedby={erroFolha ? "folha-erro" : undefined}
+                  onChange={(e) => setFolha(e.target.value)}
                   placeholder="Ex: 1500"
                   className="w-full border border-gray-500 px-4 py-3 rounded-xl focus:ring-2 focus:ring-[#CD371F] outline-none transition"
                 />
+                {erroFolha && <p id="folha-erro" role="alert" className="text-[#CD371F] text-sm mt-1 font-medium">{erroFolha}</p>}
               </div>
             )}
           </div>
 
           <div className="px-6 md:px-8 pb-8">
-            <button onClick={calcularComparativo} disabled={calculando} className="w-full disabled:opacity-70 disabled:cursor-wait bg-[#CD371F] text-white font-bold py-4 rounded-xl hover:bg-[#a62b18] hover:scale-[1.01] transition-all duration-[400ms] ease-out shadow-md text-lg cursor-pointer">
+            <button
+              type="button"
+              onClick={calcularComparativo}
+              disabled={calculando || profissoes.status !== "sucesso"}
+              className="w-full disabled:opacity-70 disabled:cursor-wait bg-[#CD371F] text-white font-bold py-4 rounded-xl hover:bg-[#a62b18] hover:scale-[1.01] transition-all duration-[400ms] ease-out shadow-md text-lg cursor-pointer"
+            >
               {calculando ? "Calculando..." : "Analisar Vantagem Tributária"}
             </button>
-            {mensagemErro && <p role="alert" className="text-[#CD371F] font-medium text-center mt-4">{mensagemErro}</p>}
+            {simulacao.status === "erro" && (
+              <p role="alert" className="text-[#CD371F] font-medium text-center mt-4">{simulacao.erro}</p>
+            )}
           </div>
-
         </div>
       </main>
     </div>

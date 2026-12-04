@@ -25,7 +25,7 @@ export default function Navbar() {
       <div className="max-w-7xl mx-auto px-4">
         <div className="flex justify-between items-center h-16">
           <Link
-            to={logado ? "/" : "/inicio"}
+            to="/inicio"
             onClick={fechar}
             className="text-lg sm:text-xl font-bold text-white tracking-wide hover:text-naf-gray transition-colors duration-300"
           >
@@ -54,12 +54,8 @@ export default function Navbar() {
             id="menu-links"
             className={`${aberto ? "flex" : "hidden"} md:flex md:order-2 md:ml-auto absolute md:static top-16 left-0 right-0 z-20 flex-col md:flex-row md:items-center gap-1 bg-naf-blue md:bg-transparent p-4 md:p-0 border-b md:border-0 border-naf-gray/20`}
           >
-            {logado && (
-              <>
-                <li><NavLink to="/" end onClick={fechar} className={classeLink}>Calculadora</NavLink></li>
-                <li><NavLink to="/historico" onClick={fechar} className={classeLink}>Histórico</NavLink></li>
-              </>
-            )}
+            <li><NavLink to="/" end onClick={fechar} className={classeLink}>Calculadora</NavLink></li>
+            <li><NavLink to="/historico" onClick={fechar} className={classeLink}>Histórico</NavLink></li>
             <li><NavLink to="/faq" onClick={fechar} className={classeLink}>FAQ</NavLink></li>
             <li><NavLink to="/sobre" onClick={fechar} className={classeLink}>Sobre</NavLink></li>
             {logado ? (
