@@ -36,3 +36,62 @@ model Calculo {
 
   @@map("calculos")
 }
+
+// Profissões atendidas. usaFatorR indica se o enquadramento no Simples depende do Fator R.
+model Profissao {
+  id          Int      @id @default(autoincrement())
+  codigo      String   @unique
+  nome        String
+  usaFatorR   Boolean  @default(false)
+  ativo       Boolean  @default(true)
+  createdAt   DateTime @default(now())
+
+  parametros  ParametroTributario[]
+  simulacoes  Simulacao[]
+
+  @@map("profissoes")
+}
+
+// Faixas, alíquotas e demais parâmetros de cálculo de um ano. Quando profissaoId é nulo, o parâmetro vale para todas as profissões.
+model ParametroTributario {
+  id          Int        @id @default(autoincrement())
+  ano         Int
+  grupo       String     // GERAL, PF ou PJ
+  codigo      String
+  descricao   String
+  valor       Float?
+  faixaMin    Float?
+  faixaMax    Float?
+  aliquota    Float?
+  deducao     Float?
+  texto       String?
+  ordem       Int        @default(0)
+  profissaoId Int?
+  profissao   Profissao? @relation(fields: [profissaoId], references: [id], onDelete: Cascade)
+
+  @@unique([ano, codigo])
+  @@index([ano, grupo])
+  @@map("parametros_tributarios")
+}
+
+// Simulação gravada. memoria guarda o resultado completo devolvido pela API (tributos com base e alíquota).
+model Simulacao {
+  id             Int       @id @default(autoincrement())
+  profissaoId    Int
+  profissao      Profissao @relation(fields: [profissaoId], references: [id])
+  ano            Int
+  rendaMensal    Float
+  custosMensais  Float
+  folhaPagamento Float?
+  fatorR         Float?
+  anexo          String?
+  impostoPF      Float
+  impostoPJ      Float
+  melhorOpcao    String    // "PF" ou "PJ"
+  economiaMensal Float
+  memoria        Json
+  createdAt      DateTime  @default(now())
+
+  @@index([createdAt])
+  @@map("simulacoes")
+}
