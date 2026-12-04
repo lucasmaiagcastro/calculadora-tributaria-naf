@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { useSimulacao } from "../context/useSimulacao";
 import ComparacaoSimulacoes from "../components/ComparacaoSimulacoes";
@@ -16,6 +16,7 @@ export default function Historico() {
   const [isVisible, setIsVisible] = useState(false);
   const [confirmando, setConfirmando] = useState(null);
   const [aviso, setAviso] = useState({ tipo: "", texto: "" });
+  const avisoRef = useRef(null);
   const navigate = useNavigate();
 
   const simulacoes = historico.dados ?? [];
@@ -29,6 +30,14 @@ export default function Historico() {
     carregarHistorico();
   }, [carregarHistorico]);
 
+  // O botão que tinha o foco deixa de existir ao confirmar ou cancelar; o foco vai para um elemento que continua na tela.
+  const focar = (seletor) => requestAnimationFrame(() => document.querySelector(seletor)?.focus());
+
+  const cancelarExclusao = (id) => {
+    setConfirmando(null);
+    focar(`button[aria-label="Excluir a simulação ${id}"]`);
+  };
+
   const reabrir = async (id) => {
     setAviso({ tipo: "", texto: "" });
     const sucesso = await abrirSimulacao(id);
@@ -40,6 +49,7 @@ export default function Historico() {
     const erro = await excluirSimulacao(id);
     setConfirmando(null);
     setAviso(erro ? { tipo: "erro", texto: erro } : { tipo: "sucesso", texto: `Simulação #${id} excluída.` });
+    requestAnimationFrame(() => avisoRef.current?.focus());
   };
 
   const exportarCsv = () => {
@@ -115,7 +125,7 @@ export default function Historico() {
 
               {comparacao.erro && <p role="alert" className="mb-3 text-sm font-bold text-naf-red">{comparacao.erro}</p>}
               {aviso.texto && (
-                <p role={aviso.tipo === "erro" ? "alert" : "status"} className={`mb-3 text-sm font-bold ${aviso.tipo === "erro" ? "text-naf-red" : "text-green-700"}`}>{aviso.texto}</p>
+                <p ref={avisoRef} tabIndex={-1} role={aviso.tipo === "erro" ? "alert" : "status"} className={`mb-3 text-sm font-bold outline-none ${aviso.tipo === "erro" ? "text-naf-red" : "text-green-700"}`}>{aviso.texto}</p>
               )}
 
               <div className="overflow-x-auto rounded-2xl border border-gray-100 shadow-inner">
@@ -169,7 +179,7 @@ export default function Historico() {
                           <td className="py-4 px-3 text-right font-bold text-green-700 whitespace-nowrap">{brl(item.economiaMensal)}</td>
                           <td className="py-4 px-3">
                             {confirmando === item.id ? (
-                              <div className="flex flex-wrap justify-center gap-2">
+                              <div className="flex flex-wrap justify-center gap-2" role="group" aria-label={`Confirmar a exclusão da simulação ${item.id}`} onKeyDown={(e) => e.key === "Escape" && cancelarExclusao(item.id)}>
                                 <button
                                   type="button"
                                   onClick={() => excluir(item.id)}
@@ -179,7 +189,8 @@ export default function Historico() {
                                 </button>
                                 <button
                                   type="button"
-                                  onClick={() => setConfirmando(null)}
+                                  autoFocus
+                                  onClick={() => cancelarExclusao(item.id)}
                                   className="px-3 py-1.5 text-xs font-bold rounded-lg border border-gray-500 text-gray-700 hover:bg-gray-50 cursor-pointer"
                                 >
                                   Cancelar

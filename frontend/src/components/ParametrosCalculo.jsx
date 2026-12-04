@@ -1,6 +1,9 @@
 import { useSimulacao } from "../context/useSimulacao";
 import { aliquotaPct, brl } from "../utils/formatar";
 
+// Altura aproximada da seção já carregada em cada largura, para a página não "pular" quando a API responde.
+const ALTURA_RESERVADA = "min-h-[1450px] sm:min-h-[1100px] md:min-h-[1000px] lg:min-h-[690px] xl:min-h-[590px]";
+
 function descreverFaixa(faixa, indice, total) {
   if (indice === 0) return `Até ${brl(faixa.faixaMax)}`;
   if (indice === total - 1) return `Acima de ${brl(faixa.faixaMin)}`;
@@ -20,7 +23,7 @@ export default function ParametrosCalculo() {
   const { parametros, profissoes, carregarParametros } = useSimulacao();
 
   return (
-    <section className="w-full max-w-6xl bg-white rounded-3xl shadow-md border border-naf-gray/20 p-8 mb-12">
+    <section className={`w-full max-w-6xl bg-white rounded-3xl shadow-md border border-naf-gray/20 p-8 mb-12 ${parametros.status === "erro" ? "" : ALTURA_RESERVADA}`}>
       <h2 className="text-2xl font-bold text-naf-blue mb-6 border-b border-naf-gray/20 pb-4">Como os cálculos são feitos</h2>
 
       {parametros.status === "carregando" && (
