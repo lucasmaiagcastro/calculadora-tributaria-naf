@@ -122,45 +122,45 @@ function ResultadoComparativo({ resultado }) {
                 </header>
 
                 <div className="mb-8 p-6 rounded-2xl border-2 text-center shadow-sm" style={{ borderColor: vencedoraPJ ? '#22c55e' : '#3b82f6', backgroundColor: vencedoraPJ ? '#f0fdf4' : '#eff6ff' }}>
-                  <h3 className="text-xl font-bold text-[#1f2937] mb-1">A melhor opção para você é:</h3>
-                  <p className="text-3xl font-extrabold mb-2" style={{ color: vencedoraPJ ? '#16a34a' : '#2563eb' }}>{vencedoraPJ ? "Pessoa Jurídica (PJ)" : "Pessoa Física (PF)"}</p>
-                  <p className="text-[#374151] font-medium">Atuando como {resultado.melhorOpcao}, você tem uma <span className="font-bold underline decoration-2">economia de {brl(resultado.economiaMensal)}</span> todos os meses.</p>
+                  <h3 className="text-xl font-bold text-[#1f2937] mb-1">Resultado da comparação</h3>
+                  <p className="text-3xl font-extrabold mb-2" style={{ color: vencedoraPJ ? '#16a34a' : '#2563eb' }}>{vencedoraPJ ? "Pessoa Jurídica é mais vantajosa" : "Pessoa Física é mais vantajosa"}</p>
+                  <p className="text-[#374151] font-medium">Diferença de renda líquida entre os regimes: <span className="font-bold underline decoration-2">{brl(resultado.diferencaRendaLiquida)}</span> por mês.</p>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-4 text-sm text-[#374151]">
+                    <p>Total de impostos como PF: <span className="font-bold">{brl(pf.totalImpostos)}</span></p>
+                    <p>Total de impostos como PJ: <span className="font-bold">{brl(pj.totalImpostos)}</span></p>
+                  </div>
                 </div>
 
                 <h2 className="text-center font-bold text-[#132436] mb-4 uppercase tracking-wider text-sm">Resumo Detalhado dos Cálculos</h2>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  <div className="p-5 rounded-xl border-2 shadow-md" style={{ borderColor: !vencedoraPJ ? '#3b82f6' : '#e5e7eb', backgroundColor: !vencedoraPJ ? '#ffffff' : '#f3f4f6' }}>
-                    <h3 className="font-bold text-xl text-[#132436] mb-4 border-b border-[#e5e7eb] pb-2 flex items-center justify-between">Pessoa Física (PF) {!vencedoraPJ && <span className="text-xs bg-[#eff6ff] text-[#1d4ed8] px-2 py-1 rounded-full uppercase">Recomendado</span>}</h3>
-                    <div className="space-y-3 text-sm text-[#374151]">
-                      {pf.memoria.map((item) => (
-                        <div key={item.tributo} className="flex justify-between gap-3"><span>{item.tributo}{item.aliquota !== null && ` (${aliquotaPct(item.aliquota)})`}:</span> <span className="font-semibold whitespace-nowrap">{brl(item.valor)}</span></div>
-                      ))}
+                  {[
+                    { chave: "PF", titulo: "Pessoa Física (PF)", regime: pf, venceu: !vencedoraPJ, borda: '#3b82f6', selo: 'bg-[#eff6ff] text-[#1d4ed8]' },
+                    { chave: "PJ", titulo: "Pessoa Jurídica (PJ)", regime: pj, venceu: vencedoraPJ, borda: '#22c55e', selo: 'bg-[#f0fdf4] text-[#15803d]' },
+                  ].map(({ chave, titulo, regime, venceu, borda, selo }) => (
+                    <div key={chave} className="p-5 rounded-xl border-2 shadow-md" style={{ borderColor: venceu ? borda : '#e5e7eb', backgroundColor: venceu ? '#ffffff' : '#f3f4f6' }}>
+                      <h3 className="font-bold text-xl text-[#132436] mb-4 border-b border-[#e5e7eb] pb-2 flex items-center justify-between">{titulo} {venceu && <span className={`text-xs ${selo} px-2 py-1 rounded-full uppercase`}>Mais vantajosa</span>}</h3>
+                      <div className="space-y-3 text-sm text-[#374151]">
+                        {chave === "PJ" && resultado.anexo && (
+                          <>
+                            <div className="flex justify-between"><span>Fator R:</span> <span className="font-semibold">{percentual(resultado.fatorR)}</span></div>
+                            <div className="flex justify-between"><span>Anexo aplicado:</span> <span className="font-semibold">Anexo {resultado.anexo}</span></div>
+                          </>
+                        )}
+                        {regime.memoria.filter((item) => item.tipo === "tributo" && !item.informativo).map((item) => (
+                          <div key={item.descricao} className="flex justify-between gap-3"><span>{item.descricao}{item.aliquota !== null && !item.descricao.includes("faixa") && ` (${aliquotaPct(item.aliquota)})`}:</span> <span className="font-semibold whitespace-nowrap">{brl(item.valor)}</span></div>
+                        ))}
+                        {regime.memoria.some((item) => item.informativo) && (
+                          <p className="text-xs text-[#4b5563]">CBS e IBS de transição (2026) aparecem na memória de cálculo como informativos e não somam no total.</p>
+                        )}
+                        <div className="flex justify-between gap-3 pt-3 border-t border-[#e5e7eb]"><span className="font-semibold">Total de impostos:</span> <span className="font-bold whitespace-nowrap">{brl(regime.totalImpostos)}</span></div>
+                      </div>
+                      <div className="mt-5 pt-3 border-t border-[#e5e7eb] flex justify-between items-end"><span className="font-bold text-[#132436]">Renda líquida:</span><span className="text-2xl font-black text-[#15803d]">{brl(regime.rendaLiquida)}</span></div>
                     </div>
-                    <div className="mt-5 pt-3 border-t border-[#e5e7eb] flex justify-between items-end"><span className="font-bold text-[#132436]">Custo Mensal:</span><span className="text-2xl font-black text-[#CD371F]">{brl(pf.imposto)}</span></div>
-                  </div>
-
-                  <div className="p-5 rounded-xl border-2 shadow-md" style={{ borderColor: vencedoraPJ ? '#22c55e' : '#e5e7eb', backgroundColor: vencedoraPJ ? '#ffffff' : '#f3f4f6' }}>
-                    <h3 className="font-bold text-xl text-[#132436] mb-4 border-b border-[#e5e7eb] pb-2 flex items-center justify-between">Pessoa Jurídica (PJ) {vencedoraPJ && <span className="text-xs bg-[#f0fdf4] text-[#15803d] px-2 py-1 rounded-full uppercase">Recomendado</span>}</h3>
-                    <div className="space-y-3 text-sm text-[#374151]">
-                      {resultado.anexo && (
-                        <>
-                          <div className="flex justify-between"><span>Fator R:</span> <span className="font-semibold">{percentual(resultado.fatorR)}</span></div>
-                          <div className="flex justify-between"><span>Anexo aplicado:</span> <span className="font-semibold">Anexo {resultado.anexo}</span></div>
-                        </>
-                      )}
-                      {pj.memoria.filter((item) => !item.informativo).map((item) => (
-                        <div key={item.tributo} className="flex justify-between gap-3"><span>{item.tributo}{item.aliquota !== null && ` (${aliquotaPct(item.aliquota)})`}:</span> <span className="font-semibold whitespace-nowrap">{brl(item.valor)}</span></div>
-                      ))}
-                      {pj.memoria.some((item) => item.informativo) && (
-                        <p className="text-xs text-[#4b5563]">CBS e IBS de transição (2026) aparecem na memória de cálculo como informativos e não somam no total.</p>
-                      )}
-                    </div>
-                    <div className="mt-5 pt-3 border-t border-[#e5e7eb] flex justify-between items-end"><span className="font-bold text-[#132436]">Custo Mensal:</span><span className="text-2xl font-black text-[#CD371F]">{brl(pj.imposto)}</span></div>
-                  </div>
+                  ))}
                 </div>
 
                 <div className="mt-8">
-                  <GraficoComparativo impostoPF={pf.imposto} impostoPJ={pj.imposto} />
+                  <GraficoComparativo pf={pf} pj={pj} />
                   <MemoriaCalculo pf={pf} pj={pj} />
                   <p className="text-xs text-[#4b5563] border-t border-[#e5e7eb] pt-4">
                     Aviso: os valores apresentados são estimativas para apoio à decisão, calculadas com os parâmetros tributários de 2026, e não substituem a orientação de um contador. Projeto do NAF Unichristus.

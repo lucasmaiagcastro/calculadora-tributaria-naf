@@ -9,9 +9,10 @@ const semQuebras = (texto) => texto.replace(/[\r\n]+/g, ' ').trim();
 
 function descreverMemoria(regime, itens) {
   return itens.map((item) => {
-    const aliquota = item.aliquota === null ? '' : ` x ${(item.aliquota * 100).toLocaleString('pt-BR', { maximumFractionDigits: 3 })}%`;
+    if (item.tipo !== 'tributo') return `- ${regime} | ${item.descricao}: ${brl(item.valor)}`;
     const informativo = item.informativo ? ' (informativo, não soma no total)' : '';
-    return `- ${regime} | ${item.tributo}: base ${brl(item.base)}${aliquota} = ${brl(item.valor)}${informativo}`;
+    const aliquota = (item.aliquota * 100).toLocaleString('pt-BR', { maximumFractionDigits: 3 });
+    return `- ${regime} | ${item.descricao}: base ${brl(item.base)} x ${aliquota}% = ${brl(item.valor)}${informativo}`;
   });
 }
 
@@ -75,10 +76,12 @@ const emailController = {
       }
       linhas.push(
         '',
-        `Imposto como Pessoa Física: ${brl(simulacao.impostoPF)}`,
-        `Imposto como Pessoa Jurídica: ${brl(simulacao.impostoPJ)}`,
-        `Opção mais vantajosa: ${simulacao.melhorOpcao === 'PJ' ? 'Pessoa Jurídica (PJ)' : 'Pessoa Física (PF)'}`,
-        `Economia mensal: ${brl(simulacao.economiaMensal)}`,
+        `Total de impostos como Pessoa Física: ${brl(simulacao.impostoPF)}`,
+        `Total de impostos como Pessoa Jurídica: ${brl(simulacao.impostoPJ)}`,
+        `Renda líquida como Pessoa Física: ${brl(simulacao.rendaLiquidaPF)}`,
+        `Renda líquida como Pessoa Jurídica: ${brl(simulacao.rendaLiquidaPJ)}`,
+        simulacao.melhorOpcao === 'PF' ? 'Pessoa Física é mais vantajosa' : 'Pessoa Jurídica é mais vantajosa',
+        `Diferença de renda líquida entre os regimes: ${brl(simulacao.economiaMensal)}`,
         '',
         'Memória de cálculo',
         ...descreverMemoria('PF', pf.memoria),

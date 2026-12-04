@@ -9,18 +9,20 @@ const LINHAS = [
   { rotulo: "Custos mensais", valor: (s) => brl(s.custosMensais) },
   { rotulo: "Pró-labore/folha", valor: (s) => (s.folhaPagamento === null ? "—" : brl(s.folhaPagamento)) },
   { rotulo: "Fator R e anexo", valor: (s) => (s.anexo ? `${percentual(s.fatorR)} · Anexo ${s.anexo}` : "—") },
-  { rotulo: "Imposto como PF", valor: (s) => brl(s.impostoPF) },
-  { rotulo: "Imposto como PJ", valor: (s) => brl(s.impostoPJ) },
-  { rotulo: "Melhor opção", valor: (s) => (s.melhorOpcao === "PJ" ? "Pessoa Jurídica (PJ)" : "Pessoa Física (PF)") },
-  { rotulo: "Economia mensal", valor: (s) => brl(s.economiaMensal) },
+  { rotulo: "Total de impostos como PF", valor: (s) => brl(s.impostoPF) },
+  { rotulo: "Total de impostos como PJ", valor: (s) => brl(s.impostoPJ) },
+  { rotulo: "Renda líquida como PF", valor: (s) => brl(s.rendaLiquidaPF) },
+  { rotulo: "Renda líquida como PJ", valor: (s) => brl(s.rendaLiquidaPJ) },
+  { rotulo: "Regime mais vantajoso", valor: (s) => (s.melhorOpcao === "PJ" ? "Pessoa Jurídica (PJ)" : "Pessoa Física (PF)") },
+  { rotulo: "Diferença de renda líquida", valor: (s) => brl(s.diferencaRendaLiquida) },
 ];
 
-// Menor imposto mensal entre os dois regimes de cada simulação.
-const menorImposto = (s) => Math.min(s.impostoPF, s.impostoPJ);
+// Maior renda líquida entre os dois regimes de cada simulação (a do regime mais vantajoso).
+const melhorRendaLiquida = (s) => Math.max(s.rendaLiquidaPF, s.rendaLiquidaPJ);
 
 export default function ComparacaoSimulacoes({ selecionadas, detalhes, onLimpar }) {
   const prontas = selecionadas.map((id) => detalhes[id]?.dados).filter(Boolean);
-  const menor = prontas.length > 1 ? Math.min(...prontas.map(menorImposto)) : null;
+  const maior = prontas.length > 1 ? Math.max(...prontas.map(melhorRendaLiquida)) : null;
 
   return (
     <section aria-labelledby="titulo-comparacao" className="mt-8 border-t border-gray-200 pt-6">
@@ -63,15 +65,15 @@ export default function ComparacaoSimulacoes({ selecionadas, detalhes, onLimpar 
               </tr>
             ))}
             <tr className="bg-gray-50">
-              <th scope="row" className="py-3 px-4 text-left font-semibold text-naf-blue whitespace-nowrap">Menor imposto mensal</th>
+              <th scope="row" className="py-3 px-4 text-left font-semibold text-naf-blue whitespace-nowrap">Maior renda líquida</th>
               {selecionadas.map((id) => {
                 const simulacao = detalhes[id]?.dados;
                 if (!simulacao) return <td key={id} className="py-3 px-4">—</td>;
-                const valor = menorImposto(simulacao);
+                const valor = melhorRendaLiquida(simulacao);
                 return (
                   <td key={id} className="py-3 px-4 font-bold">
                     {brl(valor)}
-                    {menor !== null && valor === menor && <span className="ml-2 text-xs text-green-700 uppercase">menor</span>}
+                    {maior !== null && valor === maior && <span className="ml-2 text-xs text-green-700 uppercase">maior</span>}
                   </td>
                 );
               })}

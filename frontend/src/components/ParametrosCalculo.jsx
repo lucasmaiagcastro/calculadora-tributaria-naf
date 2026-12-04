@@ -49,26 +49,23 @@ function Conteudo({ parametros, profissoes }) {
   const faixas = parametros.pf.filter((p) => p.codigo.startsWith("irpf_faixa_"));
   const semFatorR = profissoes.filter((p) => !p.usaFatorR);
   const comFatorR = profissoes.filter((p) => p.usaFatorR);
+  const cbsIbsSomam = valorPJ("cbs_ibs_somam_no_total") === 1;
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-10">
       <div>
         <h3 className="text-lg font-bold text-naf-red mb-3">Pessoa Física (PF)</h3>
         <p className="text-sm text-gray-700 mb-3">
-          A PF paga o IRPF pela tabela progressiva mensal. Se os seus <strong>custos</strong> superarem o desconto simplificado de <strong>{brl(valorPF("desconto_simplificado"))}</strong>, eles são abatidos da renda; caso contrário, aplica-se o desconto simplificado.
-        </p>
-        <p className="text-sm text-gray-700 mb-4">
-          Depois entra o <strong>redutor da Lei 15.270/2025</strong>: o imposto é zerado para renda até <strong>{brl(valorPF("redutor_isencao_ate"))}</strong> e reduzido gradualmente até <strong>{brl(valorPF("redutor_limite_superior"))}</strong>, a partir de onde não há redução.
+          A PF paga <strong>INSS de {aliquotaPct(valorPF("inss_aliquota_pf"))}</strong> sobre a receita (contribuinte individual) e o <strong>IRPF</strong> sobre a base <strong>receita − INSS − custos</strong>, pela tabela simplificada de 2026:
         </p>
 
         <div className="overflow-x-auto rounded-xl border border-naf-gray/30">
           <table className="min-w-full text-xs text-gray-700">
-            <caption className="sr-only">Tabela progressiva mensal do IRPF</caption>
+            <caption className="sr-only">Tabela simplificada do IRPF de 2026</caption>
             <thead className="bg-naf-blue text-white">
               <tr>
-                <th scope="col" className="py-2 px-3 text-left">Base (R$)</th>
+                <th scope="col" className="py-2 px-3 text-left">Base de cálculo do IR (R$)</th>
                 <th scope="col" className="py-2 px-3 text-left">Alíquota</th>
-                <th scope="col" className="py-2 px-3 text-left">Deduzir (R$)</th>
               </tr>
             </thead>
             <tbody>
@@ -76,18 +73,20 @@ function Conteudo({ parametros, profissoes }) {
                 <tr key={faixa.codigo} className={i % 2 === 0 ? "bg-gray-50 border-b border-naf-gray/20" : "border-b border-naf-gray/20"}>
                   <td className="py-2 px-3">{descreverFaixa(faixa, i, faixas.length)}</td>
                   <td className="py-2 px-3 font-semibold">{faixa.aliquota ? aliquotaPct(faixa.aliquota) : "Isento"}</td>
-                  <td className="py-2 px-3">{faixa.deducao ? brl(faixa.deducao) : "—"}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
+        <p className="text-sm text-gray-700 mt-4">
+          <strong>Renda líquida PF</strong> = receita − INSS − IR − custos.
+        </p>
       </div>
 
       <div>
         <h3 className="text-lg font-bold text-naf-red mb-3">Pessoa Jurídica (PJ)</h3>
         <p className="text-sm text-gray-700 mb-4">
-          A PJ paga o <strong>DAS</strong> do Simples Nacional sobre o faturamento, o <strong>INSS</strong> sobre o pró-labore e o <strong>IRRF</strong> do pró-labore. Estas são as alíquotas vigentes:
+          A PJ é optante pelo <strong>Simples Nacional</strong>: paga o DAS sobre a receita e, do lucro líquido (receita − impostos − custos), só há imposto sobre o que passar de <strong>{brl(valorPJ("dividendos_limite"))}</strong> por mês ({aliquotaPct(valorPJ("dividendos_aliquota"))} sobre o excedente). Alíquotas vigentes:
         </p>
         <ul className="space-y-3 text-sm text-gray-700 bg-naf-light/50 p-5 rounded-xl border border-naf-gray/20">
           {semFatorR.map((profissao) => {
@@ -95,7 +94,7 @@ function Conteudo({ parametros, profissoes }) {
             return (
               <li key={profissao.codigo} className="flex items-start gap-2">
                 <Icone />
-                <span><strong>{profissao.nome} (Anexo {regra?.texto}):</strong> {aliquotaPct(regra?.aliquota)} sobre o faturamento.</span>
+                <span><strong>{profissao.nome} (Anexo {regra?.texto}):</strong> {aliquotaPct(regra?.aliquota)} sobre a receita bruta.</span>
               </li>
             );
           })}
@@ -114,13 +113,12 @@ function Conteudo({ parametros, profissoes }) {
           })}
           <li className="flex items-start gap-2">
             <Icone />
-            <span><strong>INSS e IRRF do pró-labore:</strong> INSS de {aliquotaPct(valorPJ("inss_aliquota"))} sobre o pró-labore, que é {aliquotaPct(valorPJ("pro_labore_percentual"))} do faturamento (ou o valor informado, nas profissões com Fator R), nunca abaixo do salário mínimo de {brl(parametros.geral.find((p) => p.codigo === "salario_minimo")?.valor)}.</span>
-          </li>
-          <li className="flex items-start gap-2">
-            <Icone />
-            <span><strong>CBS e IBS de transição (2026):</strong> {aliquotaPct(valorPJ("cbs_aliquota"))} e {aliquotaPct(valorPJ("ibs_aliquota"))} do faturamento, exibidos na memória de cálculo como informativos.</span>
+            <span><strong>CBS e IBS de transição (2026):</strong> {aliquotaPct(valorPJ("cbs_aliquota"))} e {aliquotaPct(valorPJ("ibs_aliquota"))} da receita, {cbsIbsSomam ? "somados ao total de impostos da PJ" : "exibidos como informativos"}.</span>
           </li>
         </ul>
+        <p className="text-sm text-gray-700 mt-4">
+          <strong>Renda líquida PJ</strong> = lucro líquido − imposto sobre o excedente. A calculadora indica como mais vantajoso o regime de <strong>maior renda líquida</strong>.
+        </p>
       </div>
     </div>
   );

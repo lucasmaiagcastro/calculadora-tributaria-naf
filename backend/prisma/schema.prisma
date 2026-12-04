@@ -66,10 +66,12 @@ model Simulacao {
   folhaPagamento Float?
   fatorR         Float?
   anexo          String?
-  impostoPF      Float
-  impostoPJ      Float
+  impostoPF      Float     // total de impostos como PF
+  impostoPJ      Float     // total de impostos como PJ
+  rendaLiquidaPF Float     @default(0)
+  rendaLiquidaPJ Float     @default(0)
   melhorOpcao    String    // "PF" ou "PJ"
-  economiaMensal Float
+  economiaMensal Float     // diferença de renda líquida entre os regimes
   memoria        Json
   createdAt      DateTime  @default(now())
 
